@@ -10,46 +10,34 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
 import {
-  ref,
-  set,
-  get
+  ref, set, get, push, onValue
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js";
 
-const registerForm = document.getElementById("registerForm");
-const loginForm = document.getElementById("loginForm");
-const message = document.getElementById("message");
-const logoutBtn = document.getElementById("logoutBtn");
+const byId = (id) => document.getElementById(id);
+const show = (id, text) => {
+  const el = byId(id);
+  if (el) el.textContent = text;
+};
 
-function showMessage(text) {
-  if (message) message.textContent = text;
-}
+const registerForm = byId("registerForm");
+const loginForm = byId("loginForm");
+const logoutBtn = byId("logoutBtn");
+const sellForm = byId("sellForm");
 
 if (registerForm) {
   registerForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-
-    const username = document.getElementById("username").value.trim();
-    const email = document.getElementById("email").value.trim();
-    const password = document.getElementById("password").value;
-
     try {
-      showMessage("Creating account...");
-
+      show("message", "Creating account...");
       await setPersistence(auth, browserLocalPersistence);
-
-      const result = await createUserWithEmailAndPassword(
-        auth, email, password
-      );
-
-      await set(ref(db, "users/" + result.user.uid), {
-        username,
-        email
-      });
-
-      window.location.replace("dashboard.html");
-
+      const username = byId("username").value.trim();
+      const email = byId("email").value.trim();
+      const password = byId("password").value;
+      const result = await createUserWithEmailAndPassword(auth, email, password);
+      await set(ref(db, "users/" + result.user.uid), { username, email });
+      location.replace("dashboard.html");
     } catch (error) {
-      showMessage("Registration error: " + error.message);
+      show("message", "Registration error: " + error.message);
     }
   });
 }
@@ -57,50 +45,33 @@ if (registerForm) {
 if (loginForm) {
   loginForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-
-    const email = document.getElementById("email").value.trim();
-    const password = document.getElementById("password").value;
-
     try {
-      showMessage("Signing in...");
-
+      show("message", "Signing in...");
       await setPersistence(auth, browserLocalPersistence);
-
-      await signInWithEmailAndPassword(auth, email, password);
-
-      showMessage("Login successful. Opening dashboard...");
-
-      window.location.replace("dashboard.html");
-
+      await signInWithEmailAndPassword(
+        auth,
+        byId("email").value.trim(),
+        byId("password").value
+      );
+      location.replace("dashboard.html");
     } catch (error) {
-      showMessage("Login error: " + error.message);
+      show("message", "Login error: " + error.message);
     }
   });
 }
 
-if (window.location.pathname.endsWith("dashboard.html")) {
+if (location.pathname.endsWith("dashboard.html")) {
   onAuthStateChanged(auth, async (user) => {
     if (!user) {
-      window.location.replace("login.html");
+      location.replace("login.html");
       return;
     }
-
-    const welcome = document.getElementById("welcomeMessage");
-
     try {
-      const snapshot = await get(ref(db, "users/" + user.uid));
-
-      const username = snapshot.exists()
-        ? snapshot.val().username
-        : user.email;
-
-      if (welcome) {
-        welcome.textContent = "Welcome, " + username + "!";
-      }
-    } catch (error) {
-      if (welcome) {
-        welcome.textContent = "Welcome, " + user.email;
-      }
+      const snap = await get(ref(db, "users/" + user.uid));
+      show("welcomeMessage", "Welcome, " +
+        (snap.exists() ? snap.val().username : user.email) + "!");
+    } catch {
+      show("welcomeMessage", "Welcome, " + user.email + "!");
     }
   });
 }
@@ -108,6 +79,86 @@ if (window.location.pathname.endsWith("dashboard.html")) {
 if (logoutBtn) {
   logoutBtn.addEventListener("click", async () => {
     await signOut(auth);
-    window.location.replace("login.html");
+    location.replace("login.html");
+  });
+}
+
+if (sellForm) {
+  onAuthStateChanged(auth, (user) => {
+    if (!user) {
+      location.replace("login.html");
+      return;
+    }
+
+    sellForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      try {
+        show("sellMessage", "Submitting listing...");
+        const imageUrl = byId("productImage").value.trim();
+        if (!imageUrl.startsWith("https://")) {
+          throw new Error("Please use a secure https image URL.");
+        }
+
+        const productRef = push(ref(db, "pendingProducts"));
+        await set(productRef, {
+          name: byId("productName").value.trim(),
+          price: Number(byId("productPrice").value),
+          category: byId("productCategory").value.trim(),
+          imageUrl,
+          description: byId("productDescription").value.trim(),
+          sellerUid: user.uid,
+          sellerEmail: user.email || "",
+          status: "pending",
+          createdAt: Date.now()
+        });
+
+        sellForm.reset();
+        show("sellMessage", "Submitted! Your listing is waiting for admin approval.");
+      } catch (error) {
+        show("sellMessage", "Could not submit: " + error.message);
+      }
+    }, { once: true });
+  });
+}
+
+const productsBox = byId("products");
+if (productsBox) {
+  onValue(ref(db, "publicProducts"), (snapshot) => {
+    productsBox.replaceChildren();
+
+    if (!snapshot.exists()) {
+      productsBox.textContent = "No approved products yet. Check back soon.";
+      return;
+    }
+
+    snapshot.forEach((item) => {
+      const product = item.val();
+      const card = document.createElement("article");
+      card.className = "product-card";
+
+      const img = document.createElement("img");
+      img.src = product.imageUrl;
+      img.alt = product.name || "Product image";
+      img.loading = "lazy";
+      img.onerror = () => { img.style.display = "none"; };
+
+      const name = document.createElement("h3");
+      name.textContent = product.name || "Product";
+
+      const price = document.createElement("p");
+      price.className = "product-price";
+      price.textContent = "₦" + Number(product.price || 0).toLocaleString("en-NG");
+
+      const category = document.createElement("p");
+      category.textContent = "Category: " + (product.category || "General");
+
+      const description = document.createElement("p");
+      description.textContent = product.description || "";
+
+      card.append(img, name, price, category, description);
+      productsBox.append(card);
+    });
+  }, (error) => {
+    productsBox.textContent = "Could not load products: " + error.message;
   });
 }
