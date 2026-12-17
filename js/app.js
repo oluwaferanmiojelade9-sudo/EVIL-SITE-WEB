@@ -2,17 +2,21 @@ import { auth, db } from "./firebase.js";
 
 import {
   createUserWithEmailAndPassword,
-  signInWithEmailAndPassword
+  signInWithEmailAndPassword,
+  onAuthStateChanged,
+  signOut
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
 import {
   ref,
-  set
+  set,
+  get
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js";
 
 const registerForm = document.getElementById("registerForm");
 const loginForm = document.getElementById("loginForm");
 const message = document.getElementById("message");
+const logoutBtn = document.getElementById("logoutBtn");
 
 function showMessage(text) {
   if (message) message.textContent = text;
@@ -27,24 +31,21 @@ if (registerForm) {
     const password = document.getElementById("password").value;
 
     try {
-      showMessage("Creating your account...");
+      showMessage("Creating account...");
 
       const result = await createUserWithEmailAndPassword(
         auth, email, password
       );
 
       await set(ref(db, "users/" + result.user.uid), {
-        username: username,
-        email: email
+        username,
+        email
       });
 
-      showMessage("Account created successfully!");
-      setTimeout(() => {
-        window.location.href = "index.html";
-      }, 1200);
+      window.location.replace("dashboard.html");
 
     } catch (error) {
-      showMessage(error.message);
+      showMessage("Registration error: " + error.message);
     }
   });
 }
@@ -61,14 +62,43 @@ if (loginForm) {
 
       await signInWithEmailAndPassword(auth, email, password);
 
-      showMessage("Login successful!");
-
-      setTimeout(() => {
-        window.location.href = "index.html";
-      }, 1000);
+      window.location.replace("dashboard.html");
 
     } catch (error) {
-      showMessage(error.message);
+      showMessage("Login error: " + error.message);
     }
+  });
+}
+
+if (window.location.pathname.endsWith("/dashboard.html") ||
+    window.location.pathname.endsWith("dashboard.html")) {
+
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      window.location.replace("login.html");
+      return;
+    }
+
+    const welcome = document.getElementById("welcomeMessage");
+
+    try {
+      const snapshot = await get(ref(db, "users/" + user.uid));
+      const username = snapshot.exists()
+        ? snapshot.val().username
+        : user.email;
+
+      if (welcome) {
+        welcome.textContent = "Welcome, " + username + "!";
+      }
+    } catch (error) {
+      if (welcome) welcome.textContent = "Welcome, " + user.email;
+    }
+  });
+}
+
+if (logoutBtn) {
+  logoutBtn.addEventListener("click", async () => {
+    await signOut(auth);
+    window.location.replace("login.html");
   });
 }
