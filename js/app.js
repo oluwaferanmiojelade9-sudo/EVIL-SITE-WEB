@@ -4,7 +4,9 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   onAuthStateChanged,
-  signOut
+  signOut,
+  setPersistence,
+  browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
 import {
@@ -33,6 +35,8 @@ if (registerForm) {
     try {
       showMessage("Creating account...");
 
+      await setPersistence(auth, browserLocalPersistence);
+
       const result = await createUserWithEmailAndPassword(
         auth, email, password
       );
@@ -60,7 +64,11 @@ if (loginForm) {
     try {
       showMessage("Signing in...");
 
+      await setPersistence(auth, browserLocalPersistence);
+
       await signInWithEmailAndPassword(auth, email, password);
+
+      showMessage("Login successful. Opening dashboard...");
 
       window.location.replace("dashboard.html");
 
@@ -70,9 +78,7 @@ if (loginForm) {
   });
 }
 
-if (window.location.pathname.endsWith("/dashboard.html") ||
-    window.location.pathname.endsWith("dashboard.html")) {
-
+if (window.location.pathname.endsWith("dashboard.html")) {
   onAuthStateChanged(auth, async (user) => {
     if (!user) {
       window.location.replace("login.html");
@@ -83,6 +89,7 @@ if (window.location.pathname.endsWith("/dashboard.html") ||
 
     try {
       const snapshot = await get(ref(db, "users/" + user.uid));
+
       const username = snapshot.exists()
         ? snapshot.val().username
         : user.email;
@@ -91,7 +98,9 @@ if (window.location.pathname.endsWith("/dashboard.html") ||
         welcome.textContent = "Welcome, " + username + "!";
       }
     } catch (error) {
-      if (welcome) welcome.textContent = "Welcome, " + user.email;
+      if (welcome) {
+        welcome.textContent = "Welcome, " + user.email;
+      }
     }
   });
 }
