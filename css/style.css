@@ -1,0 +1,138 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #101014;
+  color: #f5f5f5;
+}
+
+.navbar {
+  background: #19191f;
+  padding: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid #e32636;
+}
+
+.navbar h2 {
+  color: #ff3344;
+}
+
+nav a {
+  color: white;
+  text-decoration: none;
+  margin-left: 15px;
+}
+
+.hero {
+  text-align: center;
+  padding: 85px 20px;
+  background: linear-gradient(135deg, #241014, #111116);
+}
+
+.hero h1 {
+  font-size: 36px;
+  color: #ff3344;
+  margin-bottom: 15px;
+}
+
+.hero p {
+  color: #ccc;
+  margin-bottom: 25px;
+}
+
+.btn {
+  display: inline-block;
+  padding: 13px 24px;
+  background: #e32636;
+  color: white;
+  text-decoration: none;
+  border-radius: 7px;
+}
+
+.container {
+  max-width: 1100px;
+  margin: auto;
+  padding: 40px 20px;
+}
+
+.container h2 {
+  margin-bottom: 25px;
+}
+
+.products {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px;
+}
+
+footer {
+  text-align: center;
+  padding: 25px;
+  background: #19191f;
+  color: #aaa;
+  margin-top: 50px;
+}
+
+@media (max-width: 600px) {
+  .navbar {
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .hero h1 {
+    font-size: 28px;
+  }
+}
+
+.auth-card {
+  max-width: 420px;
+  margin: 40px auto;
+  padding: 30px;
+  background: #19191f;
+  border: 1px solid #333;
+  border-radius: 12px;
+}
+
+.auth-card h2 {
+  color: #ff3344;
+  text-align: center;
+  margin-bottom: 25px;
+}
+
+.auth-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.auth-card input {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #444;
+  border-radius: 7px;
+  background: #101014;
+  color: white;
+  font-size: 16px;
+}
+
+.auth-card button {
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.auth-card p {
+  margin-top: 18px;
+  color: #ccc;
+  text-align: center;
+}
+
+.auth-card a {
+  color: #ff4455;
+}
